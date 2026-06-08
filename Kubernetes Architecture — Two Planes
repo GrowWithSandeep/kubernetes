@@ -1,0 +1,111 @@
+┌─────────────────────┐     ┌──────────────────────┐
+│   CONTROL PLANE     │     │     DATA PLANE        │
+│   (Master Node)     │     │   (Worker Nodes)      │
+│                     │────▶│                       │
+│ • API Server        │     │ • Kubelet             │
+│ • Scheduler         │     │ • Kube-proxy          │
+│ • etcd              │     │ • Container Runtime   │
+│ • Controllers       │     │                       │
+│ • Cloud Controller  │     │   [Pod][Pod][Pod]     │
+└─────────────────────┘     └──────────────────────┘
+
+Control Plane Components (Master)
+1.  API Server
+→ Entry point for ALL kubernetes commands
+→ kubectl se jo bhi command doge — 
+  pehle API server pe aayega
+→ REST API expose karta hai
+→ Authentication + Validation karta hai
+
+2.  Scheduler
+→ Decide karta hai — "Kaunse Node pe 
+  Pod chalega?"
+→ Resources check karta hai (CPU, RAM)
+→ Constraints check karta hai
+→ Best node select karke assign karta hai
+
+3.  etcd
+→ Kubernetes ka "brain/memory"
+→ Key-value store database
+→ ENTIRE cluster ka state yahan store hota
+→ Distributed aur highly available
+
+Stores:
+  - All pod info
+  - Node info
+  - Configs
+  - Secrets
+  - Current state vs desired state
+
+4.  Controllers (Controller Manager)
+→ Continuously watch karta hai cluster state
+→ "Desired state" vs "Current state" compare
+→ Difference hone pe fix karta hai
+
+Types of controllers:
+  • Node Controller    → node down? handle karo
+  • Replication Controller → 3 pods chahiye? 
+                             ensure karo
+  • Endpoint Controller → services aur pods link
+  • Job Controller    → batch jobs manage karo
+
+5.  Cloud Controller Manager
+→ Cloud provider (AWS/GCP/Azure) se 
+  interact karta hai
+→ Cloud specific resources manage karta hai
+
+Examples:
+  • Load Balancer create karna AWS pe
+  • Persistent Volume (EBS) attach karna
+  • Node ka cloud IP manage karna
+
+Data Plane Components (Worker Nodes)
+1.  Kubelet
+→ Node ka "agent" — Master se baat karta hai
+→ API Server se instructions leta hai
+→ Ensure karta hai containers running hain
+→ Node health report karta hai Master ko
+
+2.  Kube-proxy
+→ Networking handle karta hai node pe
+→ Each node pe run hota hai
+→ Services ka traffic route karta hai
+→ IPtables rules manage karta hai
+
+3. Container Runtime
+→ Actually containers RUN karta hai
+→ Kubelet isse use karta hai
+
+Options:
+  • containerd  (most common now)
+  • Docker      (older, still works)
+  • CRI-O       (lightweight)
+
+
+Full Request Flow — End to End
+Developer runs:
+kubectl create deployment nginx --replicas=3
+           │
+           ▼
+     1. API Server          ← validates request
+           │
+           ▼
+     2. etcd                ← stores desired state
+           │
+           ▼
+     3. Scheduler           ← picks best nodes
+           │
+           ▼
+     4. Controller Manager  ← ensures 3 replicas
+           │
+           ▼
+     5. Kubelet (Node)      ← receives instruction
+           │
+           ▼
+     6. Container Runtime   ← runs nginx container
+           │
+           ▼
+     7. Kube-proxy          ← sets up networking
+           │
+           ▼
+      3 nginx pods running!
